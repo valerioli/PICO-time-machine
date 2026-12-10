@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>旧日时光机</title>
+    <link rel="stylesheet" href="/time-machine.css">
+    <script type="importmap">{"imports":{"three":"/three.module.js","three/addons/":"/addons/"}}</script>
+</head>
+<body data-mode="desk">
+    <div id="deskView" aria-hidden="true"></div>
+    <div id="aperture" aria-hidden="true"></div>
+    <canvas id="riftLight" aria-hidden="true"></canvas>
+    <main id="deskUi">
+        <header>
+            <h1>旧日时光机</h1>
+            <p id="firstPhotoCue" aria-live="polite">任选一张照片</p>
+        </header>
+        <aside aria-label="回忆相册">
+            <div id="names"></div>
+        </aside>
+        <button id="portalTarget" type="button" aria-label="将选中的照片放到桌面"></button>
+        <p id="deskStatus" role="status"></p>
+        <button id="replayEnding" type="button" hidden>重看片尾</button>
+        <button id="visitFuture" type="button" hidden>2048 · 去看看未来</button>
+        <button id="enterSpatial" type="button" hidden>进入空间</button>
+    </main>
+    <section id="sceneUi" aria-label="回忆中的操作">
+        <p id="caption" aria-live="polite" aria-atomic="true"></p>
+        <div id="carryPocket" aria-hidden="true"><span>带回书桌</span><b>松手收好</b></div>
+        <p id="insideNote" class="screen-reader" role="status"></p>
+        <button id="back" type="button" aria-label="回到书桌"><span aria-hidden="true">↩</span></button>
+    </section>
+    <button id="comfortOpen" type="button" aria-label="暂停与设置" aria-controls="comfortMenu" aria-expanded="false">Ⅱ</button>
+    <section id="comfortMenu" role="dialog" aria-label="已暂停" hidden>
+        <button data-comfort="resume">继续</button><button data-comfort="mute">静音</button>
+        <button data-comfort="subtitles">字幕</button><button data-comfort="recenter">视角归中</button>
+        <button data-comfort="reset">清空书桌</button><button data-comfort="again">重看这一幕</button><button data-comfort="desk">返回书桌</button>
+    </section>
+    <p id="keepsakeToast" role="status" hidden></p>
+    <section id="memoryEnding" aria-label="旧日时光机片尾" hidden>
+        <div class="coda-vignette" aria-hidden="true"></div>
+        <p id="albumEnding" role="status" hidden>有些日子，<br>听见一声就回来了。</p>
+        <button id="leaveEnding" type="button" aria-label="返回书桌">返回书桌</button>
+    </section>
+    <section id="finaleMenu" role="dialog" aria-modal="true" aria-labelledby="finaleTitle" hidden>
+        <h2 id="finaleTitle" lang="en">Congratulations</h2>
+        <div class="finale-actions">
+            <button id="playAgain" type="button">再玩一次</button>
+            <button id="finishExperience" type="button">结束</button>
+        </div>
+    </section>
+    <script type="module" src="/time-machine.mjs"></script>
+</body>
+</html>
