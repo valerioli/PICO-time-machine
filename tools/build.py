@@ -37,7 +37,7 @@ if not os.environ.get("PICO_SIGN_PASS"):
     raise SystemExit("Set PICO_SIGN_PASS to the keystore password")
 unsigned = build / "game-unsigned.apk"
 aligned = build / "game-aligned.apk"
-output = dist / "PICO-time-machine-1.0.0.apk"
+output = dist / "PICO-time-machine-1.0.1.apk"
 run(tools / "aapt2", "link", "-o", unsigned, "-I", platform, "--manifest", ROOT / "android/AndroidManifest.xml")
 run(jdk / "javac", "-encoding", "UTF-8", "--release", "8", "-classpath", platform, "-d", classes,
     *sorted((ROOT / "android").glob("*.java")))

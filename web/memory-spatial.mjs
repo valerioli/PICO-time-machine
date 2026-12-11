@@ -1,3 +1,4 @@
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as T from 'three';
 import {riftShape} from '/memory-rift.mjs';
 import {naturalHands} from '/memory-hands.mjs';
@@ -184,56 +185,46 @@ function makeRift(world){
     };
 }
 
-function trackedHands(world){
-    const chains=['thumb','index-finger','middle-finger','ring-finger','pinky-finger'].map(digit=>
-        [digit+'-metacarpal',digit+'-phalanx-proximal',...(digit==='thumb'?[]:[digit+'-phalanx-intermediate']),
-            digit+'-phalanx-distal',digit+'-tip']);
-    const names=['wrist',...chains.flat()],ids=new Map(names.map((name,i)=>[name,i]));
-    const edges=chains.flatMap(chain=>chain.map((name,i)=>[i?ids.get(chain[i-1]):0,ids.get(name)]));
-    const palmIds=[0,...chains.map(chain=>ids.get(chain[1]))];
-    const skin=new T.MeshStandardMaterial({color:0xc7a78d,roughness:.86,side:T.DoubleSide});
-    const sphere=new T.SphereGeometry(1,10,7),bone=new T.CylinderGeometry(.87,1,1,10);
-    const scale=new T.Vector3(),middle=new T.Vector3(),axis=new T.Vector3(),rotation=new T.Quaternion(),matrix=new T.Matrix4();
-    const rigs=Array.from({length:2},()=>{
-        const group=new T.Group();group.name='Tracked memory hand';group.visible=false;world.add(group);
-        const joints=new T.InstancedMesh(sphere,skin,25),bones=new T.InstancedMesh(bone,skin,24);
-        for(const part of [joints,bones]){part.frustumCulled=false;part.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(part)}
-        const palm=new T.BufferGeometry(),vertices=new T.Float32BufferAttribute(new Float32Array(18),3);
-        vertices.setUsage(T.DynamicDrawUsage);palm.setAttribute('position',vertices);
-        palm.setIndex([0,1,2,0,2,3,0,3,4,0,4,5]);
-        const mesh=new T.Mesh(palm,skin);mesh.frustumCulled=false;group.add(mesh);
-        return {group,joints,bones,palm,mesh,vertices,positions:names.map(()=>new T.Vector3()),radii:new Float32Array(25)};
-    });
-    return (frame,reference,visible)=>{
-        for(const rig of rigs)rig.group.visible=false;
-        if(!visible||!frame?.getJointPose||frame.session.visibilityState!=='visible')return;
-        let count=0;
-        for(const source of frame.session.inputSources){
-            if(!source.hand||count===2)continue;
-            const r=rigs[count++];r.joints.count=r.bones.count=0;
-            names.forEach((name,i)=>{
-                const joint=source.hand.get(name),pose=joint&&frame.getJointPose(joint,reference);
-                if(!pose){r.radii[i]=0;return}
-                const p=r.positions[i].copy(pose.transform.position);
-                const radius=T.MathUtils.clamp(pose.radius||.007,.003,.022);r.radii[i]=radius;
-                r.joints.setMatrixAt(r.joints.count++,matrix.makeScale(radius,radius,radius).setPosition(p));
+function trackedHands(){
+    const loader=new GLTFLoader();
+    const rigs=new Map();
+    function load(side){
+        const rig={mesh:null,bones:[]};
+        rigs.set(side,rig);
+        loader.load('/hands/'+side+'.glb',({scene})=>{
+            scene.traverse(part=>{
+                if(part.isSkinnedMesh){
+                    part.frustumCulled=false;
+                    part.material.color.setHex(0xc8a892);
+                    rig.bones=part.skeleton.bones;
+                }
             });
-            for(const [a,b] of edges){
-                if(!r.radii[a]||!r.radii[b])continue;
-                axis.subVectors(r.positions[b],r.positions[a]);const length=axis.length();
-                if(length<.001)continue;
-                const radius=(r.radii[a]+r.radii[b])*.5;
-                middle.addVectors(r.positions[a],r.positions[b]).multiplyScalar(.5);
-                rotation.setFromUnitVectors(up,axis.multiplyScalar(1/length));
-                r.bones.setMatrixAt(r.bones.count++,matrix.compose(middle,rotation,scale.set(radius,length,radius)));
+            scene.name='Tracked '+side+' hand';
+            scene.visible=false;
+            rig.mesh=scene;
+        },undefined,error=>{console.error('Hand model unavailable:',side,error);rigs.delete(side)});
+        return rig;
+    }
+    return (frame,reference,scene)=>{
+        for(const rig of rigs.values())if(rig.mesh)rig.mesh.visible=false;
+        if(!scene||!frame?.getJointPose||frame.session.visibilityState!=='visible')return;
+        for(const source of frame.session.inputSources){
+            const side=source.handedness;
+            if(!source.hand||(side!=='left'&&side!=='right'))continue;
+            const rig=rigs.get(side)??load(side);
+            if(!rig.mesh)continue;
+            if(rig.mesh.parent!==scene)scene.add(rig.mesh);
+            // The profile stores each joint as a direct child of the identity armature.
+            // All bones use poses from the same XR reference space as the grab logic.
+            let complete=true;
+            for(const bone of rig.bones){
+                const space=source.hand.get(bone.name);
+                const pose=space&&frame.getJointPose(space,reference);
+                if(!pose){complete=false;break}
+                bone.position.copy(pose.transform.position);
+                bone.quaternion.copy(pose.transform.orientation);
             }
-            r.mesh.visible=palmIds.every(i=>r.radii[i]>0);
-            if(r.mesh.visible){
-                palmIds.forEach((i,j)=>{const p=r.positions[i];r.vertices.setXYZ(j,p.x,p.y,p.z)});
-                r.vertices.needsUpdate=true;r.palm.computeVertexNormals();
-            }
-            r.joints.instanceMatrix.needsUpdate=r.bones.instanceMatrix.needsUpdate=true;
-            r.group.visible=r.joints.count>0;
+            rig.mesh.visible=complete&&rig.bones.length===25;
         }
     };
 }
@@ -243,7 +234,7 @@ export function memorySpatial({renderer,camera,desk,world,room,album,read,action
     let active=false,ref=null,anchored=false,held=null;
     if(!window.isSecureContext||!navigator.xr)return {active,listener};
 
-    const updateHands=trackedHands(world);
+    const updateHands=trackedHands();
     const view=new T.Scene();
     const cards=new T.Group();
     cards.visible=false;room.group.add(cards);
@@ -531,7 +522,7 @@ export function memorySpatial({renderer,camera,desk,world,room,album,read,action
             }
             const pose=frame.getViewerPose(ref);
             if(!pose){release(true);hands.cancel();updateHands(null,null,false);actions.trackingLost?.();return false}
-            updateHands(frame,ref,read().mode==='memory');
+            updateHands(frame,ref,read().mode==='memory'?world:desk);
             listener.position.copy(pose.transform.position);listener.quaternion.copy(pose.transform.orientation);
             listener.updateMatrixWorld(true);
             if(held){
