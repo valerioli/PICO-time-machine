@@ -28,4 +28,4 @@ python tools/build.py --openxr /path/to/openxr_loader_for_android-1.1.53.aar --m
 
 源码许可见 [LICENSE](LICENSE)。Three.js 使用 [MIT 许可](web/THREE-LICENSE.txt)。双手模型来自 WebXR Input Profiles 的 generic-hand，见[模型许可](web/hands/LICENSE.md)。发行包内的照片、图标、音视频及其他美术素材授权独立于源码许可。
 
-公开构建位于独立分支 ibelab-1.1.0。Three.js 轨道名保留字符常量改用等值的 String.raw 字面量，以避免被识别为本机目录。该处不改变运行值。GitHub Release 提供的是原签名包。
+公开构建位于独立分支 vibelab-1.1.0。Three.js 轨道名保留字符常量改用等值的 String.raw 字面量，以避免被识别为本机目录。该处不改变运行值。GitHub Release 提供的是原签名包。
