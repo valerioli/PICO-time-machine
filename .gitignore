@@ -1,0 +1,17 @@
+.build/
+media/
+dist/
+*.jks
+*.keystore
+*.idsig
+/.vibelab/
+/assets/
+/.gradle/
+**/build/
+local.properties
+*.p12
+*.apk
+.env*
+/shotlist.md
+/.idea/
+.vibelab/

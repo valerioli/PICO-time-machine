@@ -1,0 +1,16 @@
+{
+    "available":  [
+                      "shanghai",
+                      "beijing",
+                      "bled",
+                      "kamakura"
+                  ],
+    "future":  true,
+    "scores":  {
+                   "shanghai":  "/music/release/shanghai.m4a",
+                   "beijing":  "/music/release/beijing.m4a",
+                   "bled":  "/music/release/bled.m4a",
+                   "kamakura":  "/music/release/kamakura.m4a",
+                   "future":  "/music/release/future.m4a"
+               }
+}
